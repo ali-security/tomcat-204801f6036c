@@ -1452,7 +1452,9 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     @Override
     public void receivedEndOfStream(int streamId) throws ConnectionException {
         Stream stream = getStream(streamId, connectionState.get().isNewStreamAllowed());
-        if (stream != null) {
+        // A stream that has been reset (e.g. because its headers were invalid)
+        // may already have been closed and recycled. Ignore END_STREAM for it.
+        if (stream != null && stream.isActive()) {
             stream.receivedEndOfStream();
             if (!stream.isActive()) {
                 decrementActiveRemoteStreamCount(stream);
